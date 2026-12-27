@@ -15,20 +15,27 @@ import android.os.Looper
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
+import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.AbsListView
 import android.widget.EditText
+import android.widget.HorizontalScrollView
 import android.widget.ImageButton
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.SeekBar
 import android.widget.TextView
+import android.widget.Toast
 import java.util.concurrent.Executors
 
 class MainActivity : Activity(), PlaybackService.Listener {
 
     private lateinit var searchInput: EditText
+    private lateinit var saveSearchBtn: ImageButton
     private lateinit var clearSearchBtn: ImageButton
+    private lateinit var tagBarScroll: HorizontalScrollView
+    private lateinit var tagBar: LinearLayout
     private lateinit var sortBtn: TextView
     private lateinit var countLabel: TextView
     private lateinit var rescanBtn: TextView
@@ -54,6 +61,7 @@ class MainActivity : Activity(), PlaybackService.Listener {
 
     private var allTracks: List<Track> = emptyList()
     private var visibleTracks: List<Track> = emptyList()
+    private var savedTags: List<SearchTag> = emptyList()
     private var sortMode: SortMode = SortMode.DATE_DESC
     private var currentQuery: String = ""
     private var userSeeking = false
@@ -102,7 +110,10 @@ class MainActivity : Activity(), PlaybackService.Listener {
         setContentView(R.layout.activity_main)
 
         searchInput = findViewById(R.id.searchInput)
+        saveSearchBtn = findViewById(R.id.saveSearchBtn)
         clearSearchBtn = findViewById(R.id.clearSearchBtn)
+        tagBarScroll = findViewById(R.id.tagBarScroll)
+        tagBar = findViewById(R.id.tagBar)
         sortBtn = findViewById(R.id.sortBtn)
         countLabel = findViewById(R.id.countLabel)
         rescanBtn = findViewById(R.id.rescanBtn)
@@ -158,14 +169,38 @@ class MainActivity : Activity(), PlaybackService.Listener {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: Editable?) {
                 currentQuery = s?.toString() ?: ""
+                val hasText = currentQuery.trim().isNotEmpty()
                 clearSearchBtn.visibility = if (currentQuery.isEmpty()) View.GONE else View.VISIBLE
+                saveSearchBtn.visibility = if (hasText) View.VISIBLE else View.GONE
                 applyFilterAndSort()
+                renderTags()
             }
         })
+
+        searchInput.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                hideKeyboard()
+                true
+            } else {
+                false
+            }
+        }
+
+        saveSearchBtn.setOnClickListener {
+            val q = currentQuery.trim()
+            if (q.length >= 2) {
+                savedTags = SearchTagStore.saveOrBump(this, q)
+                renderTags()
+                Toast.makeText(this, "Saved tag: $q", Toast.LENGTH_SHORT).show()
+            }
+        }
 
         clearSearchBtn.setOnClickListener {
             searchInput.setText("")
         }
+
+        savedTags = SearchTagStore.getAll(this)
+        renderTags()
 
         sortBtn.setOnClickListener {
             sortMode = sortMode.next()
@@ -245,6 +280,16 @@ class MainActivity : Activity(), PlaybackService.Listener {
         uiHandler.removeCallbacks(progressTicker)
         service?.savePlaybackState()
         super.onPause()
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        if (currentQuery.isNotEmpty()) {
+            searchInput.setText("")
+            hideKeyboard()
+        } else {
+            super.onBackPressed()
+        }
     }
 
     override fun onDestroy() {
@@ -343,7 +388,7 @@ class MainActivity : Activity(), PlaybackService.Listener {
         visibleTracks = filtered
         service?.setQueue(visibleTracks)
         service?.restoreLastTrack(allTracks)
-        adapter.submit(visibleTracks, service?.currentTrack?.id ?: -1L)
+        adapter.submit(visibleTracks, service?.currentTrack?.id ?: -1L, currentQuery)
 
         val noun = if (visibleTracks.size == 1) "track" else "tracks"
         val scope = if (currentQuery.isBlank()) "~/Music" else "matches"
@@ -353,6 +398,59 @@ class MainActivity : Activity(), PlaybackService.Listener {
             "No audio files found in Music/"
         } else {
             "No matching files"
+        }
+    }
+
+    private fun renderTags() {
+        tagBar.removeAllViews()
+        if (savedTags.isEmpty()) {
+            tagBarScroll.visibility = View.GONE
+            return
+        }
+        tagBarScroll.visibility = View.VISIBLE
+        val density = resources.displayMetrics.density
+        val activeKey = currentQuery.trim().lowercase()
+
+        for ((index, tag) in savedTags.withIndex()) {
+            val isActive = activeKey.isNotEmpty() && activeKey == tag.query.lowercase()
+            val chip = TextView(this).apply {
+                text = tag.query
+                textSize = 12f
+                isSingleLine = true
+                setPadding(
+                    (12 * density).toInt(),
+                    (6 * density).toInt(),
+                    (12 * density).toInt(),
+                    (6 * density).toInt()
+                )
+                setBackgroundResource(if (isActive) R.drawable.bg_tag_active else R.drawable.bg_tag)
+                setTextColor(
+                    if (isActive) getColor(R.color.oled_black)
+                    else getColor(R.color.oled_text_dim)
+                )
+                setOnClickListener {
+                    if (isActive) {
+                        searchInput.setText("")
+                    } else {
+                        savedTags = SearchTagStore.saveOrBump(this@MainActivity, tag.query)
+                        searchInput.setText(tag.query)
+                        searchInput.setSelection(tag.query.length)
+                        hideKeyboard()
+                    }
+                }
+                setOnLongClickListener {
+                    savedTags = SearchTagStore.remove(this@MainActivity, tag.query)
+                    renderTags()
+                    Toast.makeText(this@MainActivity, "Removed: ${tag.query}", Toast.LENGTH_SHORT).show()
+                    true
+                }
+            }
+            val lp = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            if (index > 0) lp.marginStart = (6 * density).toInt()
+            tagBar.addView(chip, lp)
         }
     }
 

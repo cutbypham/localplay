@@ -2,6 +2,10 @@ package com.cutbypham.localplay
 
 import android.content.Context
 import android.graphics.Typeface
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -13,10 +17,12 @@ class TrackAdapter(private val context: Context) : BaseAdapter() {
     private val inflater = LayoutInflater.from(context)
     private var items: List<Track> = emptyList()
     private var activeId: Long = -1L
+    private var highlightQuery: String = ""
 
-    fun submit(list: List<Track>, activeTrackId: Long) {
+    fun submit(list: List<Track>, activeTrackId: Long, query: String = "") {
         items = list
         activeId = activeTrackId
+        highlightQuery = query.trim()
         notifyDataSetChanged()
     }
 
@@ -55,7 +61,8 @@ class TrackAdapter(private val context: Context) : BaseAdapter() {
             if (isActive) context.getColor(R.color.oled_active_row)
             else context.getColor(R.color.oled_black)
         )
-        holder.title.text = if (isActive) "▸ ${track.cleanTitle}" else track.cleanTitle
+        val titleText = if (isActive) "▸ ${track.cleanTitle}" else track.cleanTitle
+        holder.title.text = applyHighlight(titleText, highlightQuery, HIGHLIGHT_COLOR)
         holder.title.setTextColor(
             if (isActive) context.getColor(R.color.oled_text)
             else context.getColor(R.color.oled_text_dim)
@@ -63,15 +70,36 @@ class TrackAdapter(private val context: Context) : BaseAdapter() {
         holder.title.setTypeface(null, if (isActive) Typeface.BOLD else Typeface.NORMAL)
 
         val artist = track.cleanArtist
-        holder.sub.text = if (artist.isNotEmpty()) {
+        val subText = if (artist.isNotEmpty()) {
             "$artist · ${track.folder} · ${track.shortDate}"
         } else {
             "${track.folder} · ${track.shortDate}"
         }
+        holder.sub.text = applyHighlight(subText, highlightQuery, HIGHLIGHT_COLOR)
         holder.duration.text = track.formattedDuration
 
         CoverLoader.load(context, track.id, track.uri, holder.cover, 96)
         return view
+    }
+
+    private fun applyHighlight(text: String, query: String, color: Int): CharSequence {
+        if (query.isEmpty()) return text
+        val ranges = FuzzySearch.findHighlightRanges(text, query)
+        if (ranges.isEmpty()) return text
+        val span = SpannableString(text)
+        for (r in ranges) {
+            val start = r.first.coerceIn(0, text.length)
+            val end = (r.last + 1).coerceIn(start, text.length)
+            if (end > start) {
+                span.setSpan(ForegroundColorSpan(color), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                span.setSpan(StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+        return span
+    }
+
+    companion object {
+        private const val HIGHLIGHT_COLOR = 0xFFFFD54F.toInt()
     }
 
     private class Holder(

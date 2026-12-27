@@ -48,10 +48,20 @@
                 android:textSize="13sp" />
 
             <ImageButton
+                android:id="@+id/saveSearchBtn"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:background="@drawable/bg_btn_ripple"
+                android:contentDescription="Save search tag"
+                android:padding="5dp"
+                android:src="@drawable/ic_add_tag"
+                android:visibility="gone" />
+
+            <ImageButton
                 android:id="@+id/clearSearchBtn"
                 android:layout_width="30dp"
                 android:layout_height="30dp"
-                android:background="@null"
+                android:background="@drawable/bg_btn_ripple"
                 android:contentDescription="Clear search"
                 android:padding="6dp"
                 android:src="@drawable/ic_clear"
@@ -73,6 +83,27 @@
             android:textColor="@color/oled_text_dim"
             android:textSize="12sp" />
     </LinearLayout>
+
+    <!-- Saved search tags (ranked by most used, hidden when empty) -->
+    <HorizontalScrollView
+        android:id="@+id/tagBarScroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipToPadding="false"
+        android:paddingStart="12dp"
+        android:paddingTop="0dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="10dp"
+        android:scrollbars="none"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/tagBar"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
 
     <View
         android:layout_width="match_parent"
@@ -295,13 +326,13 @@
 
             <ImageButton
                 android:id="@+id/playPauseBtn"
-                android:layout_width="50dp"
-                android:layout_height="50dp"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
                 android:layout_marginStart="18dp"
                 android:layout_marginEnd="18dp"
                 android:background="@drawable/bg_play_btn"
                 android:contentDescription="Play or pause"
-                android:padding="13dp"
+                android:padding="14dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_play" />
 
