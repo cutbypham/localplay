@@ -2,6 +2,10 @@
 
 Tiny pure-black OLED single-screen Android music player for local files in `~/Music`.
 
+<p align="center">
+  <img src="docs/screenshot.png" width="240" alt="localplay app screenshot" />
+</p>
+
 ## Features
 - **Tiny footprint:** pure Kotlin + native Android Views + `MediaPlayer` (~65 KB R8 release APK, zero Compose/ExoPlayer/Glide/AndroidX)
 - **Pure black `#000000` OLED UI:** single screen with song list + bottom player deck
