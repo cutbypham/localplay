@@ -12,6 +12,8 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
@@ -141,6 +143,7 @@ class MainActivity : Activity(), PlaybackService.Listener {
         adapter = TrackAdapter(this)
         trackList.adapter = adapter
         trackList.setOnItemClickListener { _, _, position, _ ->
+            buzz()
             hideKeyboard()
             val track = adapter.getItem(position)
             service?.setQueue(visibleTracks)
@@ -164,6 +167,7 @@ class MainActivity : Activity(), PlaybackService.Listener {
             val curId = service?.currentTrack?.id ?: return@setOnClickListener
             val idx = visibleTracks.indexOfFirst { it.id == curId }
             if (idx >= 0) {
+                buzz()
                 hideKeyboard()
                 trackList.smoothScrollToPositionFromTop(idx, trackList.height / 4)
             }
@@ -194,6 +198,7 @@ class MainActivity : Activity(), PlaybackService.Listener {
         saveSearchBtn.setOnClickListener {
             val q = currentQuery.trim()
             if (q.length >= 2) {
+                buzz()
                 savedTags = SearchTagStore.saveOrBump(this, q)
                 renderTags()
                 Toast.makeText(this, "Saved tag: $q", Toast.LENGTH_SHORT).show()
@@ -201,6 +206,7 @@ class MainActivity : Activity(), PlaybackService.Listener {
         }
 
         clearSearchBtn.setOnClickListener {
+            buzz()
             searchInput.setText("")
         }
 
@@ -209,30 +215,37 @@ class MainActivity : Activity(), PlaybackService.Listener {
         renderTags()
 
         sortBtn.setOnClickListener {
+            buzz()
             sortMode = sortMode.next()
             sortBtn.text = sortMode.label
             applyFilterAndSort()
         }
 
         rescanBtn.setOnClickListener {
+            buzz()
             if (hasAudioPermission()) loadLibrary() else requestNeededPermissions()
         }
 
         shuffleBtn.setOnClickListener {
+            buzz()
             service?.toggleShuffle()
         }
         loopBtn.setOnClickListener {
+            buzz()
             service?.toggleLoopAll()
         }
         prevBtn.setOnClickListener {
+            buzz()
             service?.setQueue(visibleTracks)
             service?.skipPrev()
         }
         nextBtn.setOnClickListener {
+            buzz()
             service?.setQueue(visibleTracks)
             service?.skipNext()
         }
         playPauseBtn.setOnClickListener {
+            buzz()
             service?.setQueue(visibleTracks)
             service?.togglePlayPause()
         }
@@ -439,6 +452,7 @@ class MainActivity : Activity(), PlaybackService.Listener {
                     else getColor(R.color.oled_muted)
                 )
                 setOnClickListener {
+                    buzz()
                     moodFilter = if (isActive && mf != MoodFilter.ALL) MoodFilter.ALL else mf
                     renderMoodChips()
                     applyFilterAndSort()
@@ -483,6 +497,7 @@ class MainActivity : Activity(), PlaybackService.Listener {
                     else getColor(R.color.oled_text_dim)
                 )
                 setOnClickListener {
+                    buzz()
                     if (isActive) {
                         searchInput.setText("")
                     } else {
@@ -493,6 +508,7 @@ class MainActivity : Activity(), PlaybackService.Listener {
                     }
                 }
                 setOnLongClickListener {
+                    buzz()
                     savedTags = SearchTagStore.remove(this@MainActivity, tag.query)
                     renderTags()
                     Toast.makeText(this@MainActivity, "Removed: ${tag.query}", Toast.LENGTH_SHORT).show()
@@ -505,6 +521,21 @@ class MainActivity : Activity(), PlaybackService.Listener {
             )
             if (index > 0) lp.marginStart = (6 * density).toInt()
             tagBar.addView(chip, lp)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun buzz(durationMs: Long = 45L) {
+        try {
+            val vibrator = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                vibrator.vibrate(
+                    VibrationEffect.createOneShot(durationMs, VibrationEffect.DEFAULT_AMPLITUDE)
+                )
+            } else {
+                vibrator.vibrate(durationMs)
+            }
+        } catch (_: Exception) {
         }
     }
 
