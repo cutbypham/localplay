@@ -12,9 +12,26 @@ Tiny pure-black OLED single-screen Android music player for local files in `~/Mu
 - **Fuzzy search:** accent-insensitive (handles Vietnamese `đ/Đ` and diacritics) & typo-tolerant filename/folder search; shuffle plays from current search matches
 - **Sort:** `Date ↓` (default), `Date ↑`, `A–Z`
 - **Defaults:** Shuffle ON + Loop All ON
+- **Mood filter (`All` / `High` / `Mid` / `Low`):** reads ID3v2.3 / v2.4 mood tags (`TMOO`, `TIT1`, `TXXX:mood`, or `TXXX:grouping`) in a compact single-row segmented bar beside saved search tags; combines with search, sort, and shuffle
 - **Fast cold start:** instant `tracks_cache.tsv` load + background `MediaStore` refresh
 - **Cover art cache:** byte-sized RAM LRU + persistent disk thumbnail cache
 - **Update check:** checks GitHub Releases (`cutbypham/localplay`) every 6 hours and posts a notification when a newer version is published
+
+## Mood Filtering (`High` / `Mid` / `Low`)
+`localplay` reads mood tags directly from your MP3 files without moving them into separate folders.
+
+- **Supported ID3v2.3 / v2.4 tags:** `TMOO`, `TIT1` (grouping), `TXXX:mood`, or `TXXX:grouping`
+- **Accepted values (case-insensitive):** `High`, `Mid` (or `Medium`), `Low`
+  - `High` — energetic, hype, workout, driving tracks
+  - `Mid` — groovy, casual, mid-tempo tracks
+  - `Low` — chill, sad, dreamy, slow ballad / piano tracks
+
+**Tag an MP3 losslessly with `ffmpeg`:**
+```sh
+ffmpeg -i "song.mp3" -map 0 -c copy -id3v2_version 3 -metadata mood=High -metadata grouping=High "song_tagged.mp3"
+```
+
+After adding or updating tags on your phone, tap **Rescan** inside `localplay` to refresh the cache. Tapping an active mood chip (`High` / `Mid` / `Low`) switches back to `All`.
 
 ## Release
 Push a version tag (`v*`) to trigger `.github/workflows/release.yml`, which builds `app-release.apk` and publishes a GitHub Release automatically.
