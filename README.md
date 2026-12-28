@@ -3,7 +3,7 @@
 Tiny pure-black OLED single-screen Android music player for local files in `~/Music`.
 
 <p align="center">
-  <img src="docs/screenshot.png" width="240" alt="tiny-music app screenshot" />
+  <img src="docs/screenshot-v2.png" width="240" alt="tiny-music app screenshot" />
 </p>
 
 ## Features
