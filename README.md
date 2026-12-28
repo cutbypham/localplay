@@ -1,9 +1,9 @@
-# localplay
+# tiny-music
 
 Tiny pure-black OLED single-screen Android music player for local files in `~/Music`.
 
 <p align="center">
-  <img src="docs/screenshot.png" width="240" alt="localplay app screenshot" />
+  <img src="docs/screenshot.png" width="240" alt="tiny-music app screenshot" />
 </p>
 
 ## Features
@@ -15,10 +15,10 @@ Tiny pure-black OLED single-screen Android music player for local files in `~/Mu
 - **Mood filter (`All` / `High` / `Mid` / `Low`):** reads ID3v2.3 / v2.4 mood tags (`TMOO`, `TIT1`, `TXXX:mood`, or `TXXX:grouping`) in a compact single-row segmented bar beside saved search tags; combines with search, sort, and shuffle
 - **Fast cold start:** instant `tracks_cache.tsv` load + background `MediaStore` refresh
 - **Cover art cache:** byte-sized RAM LRU + persistent disk thumbnail cache
-- **Update check:** checks GitHub Releases (`cutbypham/localplay`) every 6 hours and posts a notification when a newer version is published
+- **Update check:** checks GitHub Releases (`cutbypham/tiny-music`) every 6 hours and posts a notification when a newer version is published
 
 ## Mood Filtering (`High` / `Mid` / `Low`)
-`localplay` reads mood tags directly from your MP3 files without moving them into separate folders.
+`tiny-music` reads mood tags directly from your MP3 files without moving them into separate folders.
 
 - **Supported ID3v2.3 / v2.4 tags:** `TMOO`, `TIT1` (grouping), `TXXX:mood`, or `TXXX:grouping`
 - **Accepted values (case-insensitive):** `High`, `Mid` (or `Medium`), `Low`
@@ -31,7 +31,7 @@ Tiny pure-black OLED single-screen Android music player for local files in `~/Mu
 ffmpeg -i "song.mp3" -map 0 -c copy -id3v2_version 3 -metadata mood=High -metadata grouping=High "song_tagged.mp3"
 ```
 
-After adding or updating tags on your phone, tap **Rescan** inside `localplay` to refresh the cache. Tapping an active mood chip (`High` / `Mid` / `Low`) switches back to `All`.
+After adding or updating tags on your phone, tap **Rescan** inside `tiny-music` to refresh the cache. Tapping an active mood chip (`High` / `Mid` / `Low`) switches back to `All`.
 
 ### Automated workflow (Windows)
 1. **Download:** a daily 3:00 AM Task Scheduler job runs `yt-dlp` (`--download-archive archive.txt`, MP3 + cover art + `--sponsorblock-remove music_offtopic`).

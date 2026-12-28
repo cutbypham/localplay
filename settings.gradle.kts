@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "localplay"
+rootProject.name = "tiny-music"
 include(":app")

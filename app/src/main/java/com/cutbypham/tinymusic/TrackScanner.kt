@@ -1,4 +1,4 @@
-package com.cutbypham.localplay
+package com.cutbypham.tinymusic
 
 import android.content.ContentUris
 import android.content.Context

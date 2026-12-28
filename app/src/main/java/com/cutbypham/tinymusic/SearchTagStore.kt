@@ -1,4 +1,4 @@
-package com.cutbypham.localplay
+package com.cutbypham.tinymusic
 
 import android.content.Context
 import org.json.JSONArray
@@ -12,7 +12,7 @@ data class SearchTag(
 )
 
 object SearchTagStore {
-    private const val PREFS = "localplay_prefs"
+    private const val PREFS = "tinymusic_prefs"
     private const val KEY_TAGS = "saved_search_tags"
     private const val MAX_TAGS = 25
 

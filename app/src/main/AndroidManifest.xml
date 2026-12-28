@@ -15,9 +15,9 @@
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:label="localplay"
+        android:label="tiny-music"
         android:supportsRtl="true"
-        android:theme="@style/Theme.LocalPlay">
+        android:theme="@style/Theme.TinyMusic">
 
         <activity
             android:name=".MainActivity"

@@ -1,4 +1,4 @@
-package com.cutbypham.localplay
+package com.cutbypham.tinymusic
 
 import java.text.Normalizer
 import java.util.Locale

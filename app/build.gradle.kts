@@ -4,15 +4,15 @@ plugins {
 }
 
 android {
-    namespace = "com.cutbypham.localplay"
+    namespace = "com.cutbypham.tinymusic"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.cutbypham.localplay"
+        applicationId = "com.cutbypham.tinymusic"
         minSdk = 26
         targetSdk = 35
-        versionCode = 17
-        versionName = "0.4.1"
+        versionCode = 18
+        versionName = "0.5.0"
     }
 
     buildTypes {

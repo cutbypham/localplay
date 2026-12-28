@@ -1,4 +1,4 @@
-package com.cutbypham.localplay
+package com.cutbypham.tinymusic
 
 import android.Manifest
 import android.app.Activity

@@ -1,4 +1,4 @@
-package com.cutbypham.localplay
+package com.cutbypham.tinymusic
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
@@ -86,7 +86,7 @@ class PlaybackService : Service() {
         prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         createChannel()
 
-        mediaSession = MediaSession(this, "localplay").apply {
+        mediaSession = MediaSession(this, "tiny-music").apply {
             setCallback(object : MediaSession.Callback() {
                 override fun onPlay() = resumeOrStart()
                 override fun onPause() = pause()
@@ -511,7 +511,7 @@ class PlaybackService : Service() {
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
                 setShowBadge(false)
-                description = "localplay audio playback controls"
+                description = "tiny-music audio playback controls"
             }
             notificationManager.createNotificationChannel(ch)
         }
@@ -544,15 +544,15 @@ class PlaybackService : Service() {
     }
 
     companion object {
-        private const val PREFS_NAME = "localplay_prefs"
+        private const val PREFS_NAME = "tinymusic_prefs"
         private const val KEY_LAST_TRACK_ID = "last_track_id"
         private const val KEY_LAST_POS_MS = "last_pos_ms"
         private const val MAX_CONSECUTIVE_ERRORS = 3
-        private const val CHANNEL_ID = "localplay_playback"
+        private const val CHANNEL_ID = "tinymusic_playback"
         private const val NOTIF_ID = 101
-        const val ACTION_TOGGLE = "com.cutbypham.localplay.TOGGLE"
-        const val ACTION_NEXT = "com.cutbypham.localplay.NEXT"
-        const val ACTION_PREV = "com.cutbypham.localplay.PREV"
-        const val ACTION_STOP = "com.cutbypham.localplay.STOP"
+        const val ACTION_TOGGLE = "com.cutbypham.tinymusic.TOGGLE"
+        const val ACTION_NEXT = "com.cutbypham.tinymusic.NEXT"
+        const val ACTION_PREV = "com.cutbypham.tinymusic.PREV"
+        const val ACTION_STOP = "com.cutbypham.tinymusic.STOP"
     }
 }

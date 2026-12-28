@@ -1,4 +1,4 @@
-package com.cutbypham.localplay
+package com.cutbypham.tinymusic
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -14,13 +14,13 @@ import java.net.URL
 import java.util.concurrent.Executors
 
 object UpdateChecker {
-    private const val PREFS = "localplay_prefs"
+    private const val PREFS = "tinymusic_prefs"
     private const val KEY_LAST_CHECK = "update_last_check_ms"
     private const val KEY_NOTIFIED_TAG = "update_notified_tag"
     private const val CHECK_INTERVAL_MS = 6L * 60L * 60L * 1000L // 6 hours
-    private const val CHANNEL_ID = "localplay_updates"
+    private const val CHANNEL_ID = "tinymusic_updates"
     private const val NOTIF_ID = 202
-    private const val API_URL = "https://api.github.com/repos/cutbypham/localplay/releases/latest"
+    private const val API_URL = "https://api.github.com/repos/cutbypham/tiny-music/releases/latest"
 
     private val executor = Executors.newSingleThreadExecutor()
 
@@ -38,7 +38,7 @@ object UpdateChecker {
                     connectTimeout = 5000
                     readTimeout = 5000
                     setRequestProperty("Accept", "application/vnd.github+json")
-                    setRequestProperty("User-Agent", "localplay-android")
+                    setRequestProperty("User-Agent", "tiny-music-android")
                 }
 
                 val code = conn.responseCode
@@ -54,7 +54,7 @@ object UpdateChecker {
 
                 val json = JSONObject(body)
                 val tag = json.optString("tag_name", "").trim()
-                val htmlUrl = json.optString("html_url", "https://github.com/cutbypham/localplay/releases/latest")
+                val htmlUrl = json.optString("html_url", "https://github.com/cutbypham/tiny-music/releases/latest")
                 if (tag.isEmpty()) return@execute
 
                 val current = getCurrentVersionName(appCtx)
@@ -109,7 +109,7 @@ object UpdateChecker {
                 "Updates",
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "New localplay GitHub releases"
+                description = "New tiny-music GitHub releases"
             }
             nm.createNotificationChannel(ch)
         }
@@ -124,7 +124,7 @@ object UpdateChecker {
 
         val notif = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("localplay $tag available")
+            .setContentTitle("tiny-music $tag available")
             .setContentText("Tap to download the latest GitHub release")
             .setContentIntent(pending)
             .setAutoCancel(true)
