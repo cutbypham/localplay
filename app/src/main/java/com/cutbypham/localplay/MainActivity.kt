@@ -35,6 +35,7 @@ class MainActivity : Activity(), PlaybackService.Listener {
     private lateinit var saveSearchBtn: ImageButton
     private lateinit var clearSearchBtn: ImageButton
     private lateinit var moodBar: LinearLayout
+    private lateinit var tagDivider: View
     private lateinit var tagBarScroll: HorizontalScrollView
     private lateinit var tagBar: LinearLayout
     private lateinit var sortBtn: TextView
@@ -115,6 +116,7 @@ class MainActivity : Activity(), PlaybackService.Listener {
         saveSearchBtn = findViewById(R.id.saveSearchBtn)
         clearSearchBtn = findViewById(R.id.clearSearchBtn)
         moodBar = findViewById(R.id.moodBar)
+        tagDivider = findViewById(R.id.tagDivider)
         tagBarScroll = findViewById(R.id.tagBarScroll)
         tagBar = findViewById(R.id.tagBar)
         sortBtn = findViewById(R.id.sortBtn)
@@ -423,18 +425,18 @@ class MainActivity : Activity(), PlaybackService.Listener {
             val isActive = mf == moodFilter
             val chip = TextView(this).apply {
                 text = mf.label
-                textSize = 11f
+                textSize = 11.5f
                 isSingleLine = true
                 setPadding(
-                    (12 * density).toInt(),
+                    (10 * density).toInt(),
                     (5 * density).toInt(),
-                    (12 * density).toInt(),
+                    (10 * density).toInt(),
                     (5 * density).toInt()
                 )
-                setBackgroundResource(if (isActive) R.drawable.bg_tag_active else R.drawable.bg_tag)
+                setBackgroundResource(if (isActive) R.drawable.bg_mood_item_active else 0)
                 setTextColor(
                     if (isActive) getColor(R.color.oled_black)
-                    else getColor(R.color.oled_text_dim)
+                    else getColor(R.color.oled_muted)
                 )
                 setOnClickListener {
                     moodFilter = if (isActive && mf != MoodFilter.ALL) MoodFilter.ALL else mf
@@ -446,7 +448,7 @@ class MainActivity : Activity(), PlaybackService.Listener {
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
-            if (index > 0) lp.marginStart = (6 * density).toInt()
+            if (index > 0) lp.marginStart = (2 * density).toInt()
             moodBar.addView(chip, lp)
         }
     }
@@ -454,10 +456,12 @@ class MainActivity : Activity(), PlaybackService.Listener {
     private fun renderTags() {
         tagBar.removeAllViews()
         if (savedTags.isEmpty()) {
-            tagBarScroll.visibility = View.GONE
+            tagDivider.visibility = View.GONE
+            tagBar.visibility = View.GONE
             return
         }
-        tagBarScroll.visibility = View.VISIBLE
+        tagDivider.visibility = View.VISIBLE
+        tagBar.visibility = View.VISIBLE
         val density = resources.displayMetrics.density
         val activeKey = currentQuery.trim().lowercase()
 
