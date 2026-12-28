@@ -33,6 +33,12 @@ ffmpeg -i "song.mp3" -map 0 -c copy -id3v2_version 3 -metadata mood=High -metada
 
 After adding or updating tags on your phone, tap **Rescan** inside `localplay` to refresh the cache. Tapping an active mood chip (`High` / `Mid` / `Low`) switches back to `All`.
 
+### Automated workflow (Windows)
+1. **Download:** a daily 3:00 AM Task Scheduler job runs `yt-dlp` (`--download-archive archive.txt`, MP3 + cover art + `--sponsorblock-remove music_offtopic`).
+2. **Clean & trim:** `ffmpeg` losslessly trims leading/trailing silence (`-45 dB`, `-c:a copy`) and wipes YouTube junk tags (`description`, `synopsis`, `purl`, `comment`).
+3. **Tag mood & metadata:** local **Ollama** (`qwen2.5vl:7b`) uses the title, artist, short description, and `LUFS` loudness to polish `title` / `artist` / `genre` and write `mood` + `grouping` (`High` / `Mid` / `Low`) into ID3v2.3 tags.
+4. **Sync:** **Syncthing** syncs the music folder directly to `~/Music` on Android.
+
 ## Release
 Push a version tag (`v*`) to trigger `.github/workflows/release.yml`, which builds `app-release.apk` and publishes a GitHub Release automatically.
 
