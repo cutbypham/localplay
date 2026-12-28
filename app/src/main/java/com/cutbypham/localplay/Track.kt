@@ -14,7 +14,8 @@ data class Track(
     val folder: String,
     val path: String,
     val dateAddedSec: Long,
-    val durationMs: Long
+    val durationMs: Long,
+    val mood: String = ""
 ) {
     val cleanTitle: String
         get() = displayName.substringBeforeLast('.').ifBlank { title }
@@ -85,4 +86,11 @@ enum class SortMode(val label: String) {
         DATE_ASC -> NAME_ASC
         NAME_ASC -> DATE_DESC
     }
+}
+
+enum class MoodFilter(val label: String, val tagValue: String) {
+    ALL("All", ""),
+    HIGH("High", "high"),
+    MID("Mid", "mid"),
+    LOW("Low", "low")
 }

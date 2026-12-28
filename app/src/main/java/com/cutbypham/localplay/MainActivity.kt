@@ -34,6 +34,7 @@ class MainActivity : Activity(), PlaybackService.Listener {
     private lateinit var searchInput: EditText
     private lateinit var saveSearchBtn: ImageButton
     private lateinit var clearSearchBtn: ImageButton
+    private lateinit var moodBar: LinearLayout
     private lateinit var tagBarScroll: HorizontalScrollView
     private lateinit var tagBar: LinearLayout
     private lateinit var sortBtn: TextView
@@ -62,6 +63,7 @@ class MainActivity : Activity(), PlaybackService.Listener {
     private var allTracks: List<Track> = emptyList()
     private var visibleTracks: List<Track> = emptyList()
     private var savedTags: List<SearchTag> = emptyList()
+    private var moodFilter: MoodFilter = MoodFilter.ALL
     private var sortMode: SortMode = SortMode.DATE_DESC
     private var currentQuery: String = ""
     private var userSeeking = false
@@ -112,6 +114,7 @@ class MainActivity : Activity(), PlaybackService.Listener {
         searchInput = findViewById(R.id.searchInput)
         saveSearchBtn = findViewById(R.id.saveSearchBtn)
         clearSearchBtn = findViewById(R.id.clearSearchBtn)
+        moodBar = findViewById(R.id.moodBar)
         tagBarScroll = findViewById(R.id.tagBarScroll)
         tagBar = findViewById(R.id.tagBar)
         sortBtn = findViewById(R.id.sortBtn)
@@ -200,6 +203,7 @@ class MainActivity : Activity(), PlaybackService.Listener {
         }
 
         savedTags = SearchTagStore.getAll(this)
+        renderMoodChips()
         renderTags()
 
         sortBtn.setOnClickListener {
@@ -375,14 +379,20 @@ class MainActivity : Activity(), PlaybackService.Listener {
     }
 
     private fun applyFilterAndSort() {
+        val moodFiltered = if (moodFilter == MoodFilter.ALL) {
+            allTracks
+        } else {
+            allTracks.filter { it.mood.equals(moodFilter.tagValue, ignoreCase = true) }
+        }
+
         val filtered = if (currentQuery.isBlank()) {
             when (sortMode) {
-                SortMode.DATE_DESC -> allTracks.sortedByDescending { it.dateAddedSec }
-                SortMode.DATE_ASC -> allTracks.sortedBy { it.dateAddedSec }
-                SortMode.NAME_ASC -> allTracks.sortedBy { it.displayName.lowercase() }
+                SortMode.DATE_DESC -> moodFiltered.sortedByDescending { it.dateAddedSec }
+                SortMode.DATE_ASC -> moodFiltered.sortedBy { it.dateAddedSec }
+                SortMode.NAME_ASC -> moodFiltered.sortedBy { it.displayName.lowercase() }
             }
         } else {
-            FuzzySearch.filterAndRank(allTracks, currentQuery)
+            FuzzySearch.filterAndRank(moodFiltered, currentQuery)
         }
 
         visibleTracks = filtered
@@ -391,13 +401,53 @@ class MainActivity : Activity(), PlaybackService.Listener {
         adapter.submit(visibleTracks, service?.currentTrack?.id ?: -1L, currentQuery)
 
         val noun = if (visibleTracks.size == 1) "track" else "tracks"
-        val scope = if (currentQuery.isBlank()) "~/Music" else "matches"
+        val scope = when {
+            currentQuery.isNotBlank() && moodFilter != MoodFilter.ALL -> "${moodFilter.label} · matches"
+            currentQuery.isNotBlank() -> "matches"
+            moodFilter != MoodFilter.ALL -> moodFilter.label
+            else -> "~/Music"
+        }
         countLabel.text = "${visibleTracks.size} $noun · $scope"
         emptyView.visibility = if (visibleTracks.isEmpty()) View.VISIBLE else View.GONE
-        emptyView.text = if (allTracks.isEmpty()) {
-            "No audio files found in Music/"
-        } else {
-            "No matching files"
+        emptyView.text = when {
+            allTracks.isEmpty() -> "No audio files found in Music/"
+            moodFilter != MoodFilter.ALL && currentQuery.isBlank() -> "No ${moodFilter.label} tracks (tap Rescan if newly tagged)"
+            else -> "No matching files"
+        }
+    }
+
+    private fun renderMoodChips() {
+        moodBar.removeAllViews()
+        val density = resources.displayMetrics.density
+        for ((index, mf) in MoodFilter.values().withIndex()) {
+            val isActive = mf == moodFilter
+            val chip = TextView(this).apply {
+                text = mf.label
+                textSize = 11f
+                isSingleLine = true
+                setPadding(
+                    (12 * density).toInt(),
+                    (5 * density).toInt(),
+                    (12 * density).toInt(),
+                    (5 * density).toInt()
+                )
+                setBackgroundResource(if (isActive) R.drawable.bg_tag_active else R.drawable.bg_tag)
+                setTextColor(
+                    if (isActive) getColor(R.color.oled_black)
+                    else getColor(R.color.oled_text_dim)
+                )
+                setOnClickListener {
+                    moodFilter = if (isActive && mf != MoodFilter.ALL) MoodFilter.ALL else mf
+                    renderMoodChips()
+                    applyFilterAndSort()
+                }
+            }
+            val lp = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            if (index > 0) lp.marginStart = (6 * density).toInt()
+            moodBar.addView(chip, lp)
         }
     }
 
