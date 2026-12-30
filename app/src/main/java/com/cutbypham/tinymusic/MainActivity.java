@@ -264,7 +264,7 @@ public final class MainActivity extends Activity implements PlaybackService.List
         metaRow.addView(sortBtn);
         rescanBtn = chip("Rescan", 11.5f, C_DIM, C_SURFACE, 7, 9, 4, 4);
         rescanBtn.setLayoutParams(llp(-2, -2, 0f, 6, 0, 0, 0)); metaRow.addView(rescanBtn);
-        String ver = "0.6.6";
+        String ver = "0.6.7";
         try { ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Throwable ignored) {}
         verLink = chip("v" + ver + " ↗", 11.5f, C_DIM, C_SURFACE, 7, 9, 4, 10);
         verLink.setLayoutParams(llp(-2, -2, 0f, 6, 0, 0, 0)); metaRow.addView(verLink);
@@ -867,7 +867,7 @@ public final class MainActivity extends Activity implements PlaybackService.List
             }
             Track t = items.get(pos); boolean act = t.id == activeId;
             root.setBackgroundColor(act ? C_ACTIVE : C_BLACK);
-            ti.setText(highlight(act ? "▸ " + t.cleanTitle() : t.cleanTitle(), hq));
+            ti.setText(highlight(t.cleanTitle(), hq));
             ti.setTextColor(act ? C_WHITE : C_DIM); ti.setTypeface(act ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
             String a = t.cleanArtist();
             su.setText(highlight(a.isEmpty() ? t.folder + " · " + t.shortDate() : a + " · " + t.folder + " · " + t.shortDate(), hq));
