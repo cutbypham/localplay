@@ -65,19 +65,17 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.regex.Pattern;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-public final class MainActivity extends Activity implements PlaybackService.Listener, View.OnClickListener {
+public final class MainActivity extends Activity implements PlaybackService.Listener, View.OnClickListener, View.OnLongClickListener, AdapterView.OnItemClickListener, TextView.OnEditorActionListener {
     private static final int C_BLACK = 0xFF000000, C_SURFACE = 0xFF111113, C_ACTIVE = 0xFF1A1A1E, C_LINE = 0xFF222226;
     private static final int C_WHITE = 0xFFFFFFFF, C_DIM = 0xFFB8B8C0, C_MUTED = 0xFF787882, C_HL = 0xFFFFD54F;
     private static final int REQ_PERMS = 1001;
@@ -123,7 +121,6 @@ public final class MainActivity extends Activity implements PlaybackService.List
     private ListView trackList;
     private TrackAdapter adapter;
 
-    private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final Handler ui = new Handler(Looper.getMainLooper());
     private float dp = 1f;
     private List<Track> allTracks = Collections.emptyList(), visibleTracks = Collections.emptyList();
@@ -139,8 +136,7 @@ public final class MainActivity extends Activity implements PlaybackService.List
         @Override protected int sizeOf(Long k, Bitmap v) { return v.getByteCount(); }
     };
     private static final Set<Long> noArt = Collections.synchronizedSet(new HashSet<>());
-    private static final Map<Long, List<ImageView>> inFlight = new ConcurrentHashMap<>();
-    private static final ExecutorService artIo = Executors.newFixedThreadPool(3);
+    private static final Map<Long, List<ImageView>> inFlight = Collections.synchronizedMap(new HashMap<>());
     private static final Handler artMain = new Handler(Looper.getMainLooper());
 
     private final Runnable ticker = new Runnable() {
@@ -178,10 +174,7 @@ public final class MainActivity extends Activity implements PlaybackService.List
 
         adapter = new TrackAdapter(this);
         trackList.setAdapter(adapter);
-        trackList.setOnItemClickListener((AdapterView<?> parent, View v, int pos, long id) -> {
-            buzz(); hideKb();
-            if (svc != null) { svc.setQueue(visibleTracks); svc.playTrack(adapter.getItem(pos), true, 0); }
-        });
+        trackList.setOnItemClickListener(this);
         trackList.setOnScrollListener(new AbsListView.OnScrollListener() {
             @Override public void onScrollStateChanged(AbsListView v, int state) { if (state == SCROLL_STATE_TOUCH_SCROLL) hideKb(); }
             @Override public void onScroll(AbsListView v, int f, int vis, int tot) {}
@@ -197,10 +190,7 @@ public final class MainActivity extends Activity implements PlaybackService.List
                 applyFilterAndSort(); renderTags();
             }
         });
-        searchInput.setOnEditorActionListener((TextView v, int actionId, KeyEvent ev) -> {
-            if (actionId == EditorInfo.IME_ACTION_SEARCH) { hideKb(); return true; }
-            return false;
-        });
+        searchInput.setOnEditorActionListener(this);
 
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar sb, int prog, boolean fromUser) {
@@ -221,7 +211,7 @@ public final class MainActivity extends Activity implements PlaybackService.List
         if (hasAudioPerm()) {
             List<Track> cached = loadCache();
             if (!cached.isEmpty()) { allTracks = cached; applyFilterAndSort(); }
-            getWindow().getDecorView().post(() -> loadLibrary(!cached.isEmpty()));
+            loadLibrary(!cached.isEmpty());
         } else requestPerms();
     }
 
@@ -269,8 +259,10 @@ public final class MainActivity extends Activity implements PlaybackService.List
         metaRow.addView(sortBtn);
         rescanBtn = chip("Rescan", 11.5f, C_DIM, C_SURFACE, 7, 9, 4, 4);
         rescanBtn.setLayoutParams(llp(-2, -2, 0f, 6, 0, 0, 0)); metaRow.addView(rescanBtn);
-        verLink = txt("↗", 12f, C_MUTED, false); verLink.setPadding(px(8), px(4), px(2), px(4));
-        verLink.setId(10); verLink.setOnClickListener(this); metaRow.addView(verLink);
+        String ver = "0.6.3";
+        try { ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Throwable ignored) {}
+        verLink = chip("v" + ver + " ↗", 11.5f, C_DIM, C_SURFACE, 7, 9, 4, 10);
+        verLink.setLayoutParams(llp(-2, -2, 0f, 6, 0, 0, 0)); metaRow.addView(verLink);
         root.addView(metaRow);
 
         // Divider + ListView + Empty view
@@ -339,7 +331,40 @@ public final class MainActivity extends Activity implements PlaybackService.List
             case 9: if (svc != null) { svc.setQueue(visibleTracks); svc.skipNext(); } break;
             case 10: try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/cutbypham/tiny-music/releases/latest"))); } catch (Throwable ignored) {} break;
             case 11: if (svc != null) svc.toggleLoopAll(); break;
+            case 20: {
+                int idx = (Integer) v.getTag();
+                moodIdx = (idx == moodIdx && idx != 0) ? 0 : idx;
+                renderMoodChips(); applyFilterAndSort();
+                break;
+            }
+            case 21: {
+                String tq = (String) v.getTag();
+                boolean act = !query.trim().isEmpty() && query.trim().equalsIgnoreCase(tq);
+                if (act) searchInput.setText("");
+                else { savedTags = saveOrBumpTag(tq); searchInput.setText(tq); searchInput.setSelection(tq.length()); hideKb(); }
+                break;
+            }
         }
+    }
+
+    @Override public boolean onLongClick(View v) {
+        if (v.getId() == 21) {
+            String tq = (String) v.getTag();
+            buzz(); savedTags = removeTag(tq); renderTags();
+            Toast.makeText(this, "Removed: " + tq, Toast.LENGTH_SHORT).show();
+            return true;
+        }
+        return false;
+    }
+
+    @Override public void onItemClick(AdapterView<?> parent, View v, int pos, long id) {
+        buzz(); hideKb();
+        if (svc != null) { svc.setQueue(visibleTracks); svc.playTrack(adapter.getItem(pos), true, 0); }
+    }
+
+    @Override public boolean onEditorAction(TextView v, int actionId, KeyEvent ev) {
+        if (actionId == EditorInfo.IME_ACTION_SEARCH) { hideKb(); return true; }
+        return false;
     }
 
     @Override protected void onResume() { super.onResume(); ui.post(ticker); }
@@ -349,11 +374,11 @@ public final class MainActivity extends Activity implements PlaybackService.List
     @Override protected void onDestroy() {
         ui.removeCallbacks(ticker);
         if (bound) { if (svc != null) svc.listener = null; unbindService(conn); bound = false; }
-        io.shutdownNow(); super.onDestroy();
+        super.onDestroy();
     }
 
     @Override public void onPlaybackChanged(Track t, boolean playing, boolean shuf, boolean loop) {
-        runOnUiThread(() -> updatePlayerUi(t, playing, shuf, loop));
+        runOnUiThread(new Task(5, t, new boolean[]{playing, shuf, loop}, 0L, 0));
     }
 
     private void updatePlayerUi(Track t, boolean playing, boolean shuf, boolean loop) {
@@ -379,11 +404,28 @@ public final class MainActivity extends Activity implements PlaybackService.List
 
     private void loadLibrary(boolean silent) {
         if (!silent) countLabel.setText("Scanning ~/Music...");
-        io.execute(() -> {
-            List<Track> scanned = scanMusic();
-            saveCache(scanned);
-            runOnUiThread(() -> { allTracks = scanned; applyFilterAndSort(); });
-        });
+        new Thread(new Task(1, null, null, 0L, 0)).start();
+    }
+
+    private final class Task implements Runnable {
+        final int mode, argI; final Object a, b; final long id;
+        Task(int m, Object a, Object b, long id, int argI) { this.mode = m; this.a = a; this.b = b; this.id = id; this.argI = argI; }
+        @SuppressWarnings("unchecked")
+        @Override public void run() {
+            if (mode == 1) { List<Track> s = scanMusic(); saveCache(s); runOnUiThread(new Task(2, s, null, 0L, 0)); }
+            else if (mode == 2) { allTracks = (List<Track>) a; applyFilterAndSort(); }
+            else if (mode == 3) {
+                Bitmap bmp = getArtSync((Context) a, id, (Uri) b, argI);
+                List<ImageView> done = inFlight.remove(id);
+                if (bmp != null && done != null) artMain.post(new Task(4, done, bmp, id, 0));
+            } else if (mode == 4) {
+                List<ImageView> done = (List<ImageView>) a; Bitmap bmp = (Bitmap) b;
+                synchronized (done) { for (ImageView v : done) if (Long.valueOf(id).equals(v.getTag())) applyArt(v, bmp); }
+            } else if (mode == 5) {
+                boolean[] fl = (boolean[]) b;
+                updatePlayerUi((Track) a, fl[0], fl[1], fl[2]);
+            }
+        }
     }
 
     private void applyFilterAndSort() {
@@ -392,8 +434,16 @@ public final class MainActivity extends Activity implements PlaybackService.List
         List<Track> res;
         if (query.trim().isEmpty()) {
             res = new ArrayList<>(m);
-            Collections.sort(res, (a, b) -> sortIdx == 0 ? Long.compare(b.dateAddedSec, a.dateAddedSec)
-                : (sortIdx == 1 ? Long.compare(a.dateAddedSec, b.dateAddedSec) : a.displayName.compareToIgnoreCase(b.displayName)));
+            for (int i = 1; i < res.size(); i++) {
+                Track cur = res.get(i); int j = i - 1;
+                while (j >= 0) {
+                    Track p = res.get(j);
+                    int c = sortIdx == 0 ? Long.compare(cur.dateAddedSec, p.dateAddedSec)
+                        : (sortIdx == 1 ? Long.compare(p.dateAddedSec, cur.dateAddedSec) : p.displayName.compareToIgnoreCase(cur.displayName));
+                    if (c > 0) { res.set(j + 1, p); j--; } else break;
+                }
+                res.set(j + 1, cur);
+            }
         } else res = fuzzyFilter(m, query);
         visibleTracks = res;
         if (svc != null) { svc.setQueue(res); svc.restoreLastTrack(allTracks); }
@@ -414,7 +464,7 @@ public final class MainActivity extends Activity implements PlaybackService.List
             TextView c = txt(MOOD_LABELS[i], 11.5f, act ? C_BLACK : C_MUTED, act);
             c.setSingleLine(true); c.setPadding(px(9), px(4), px(9), px(4));
             if (act) c.setBackground(bg(C_WHITE, 7, 0));
-            c.setOnClickListener(v -> { buzz(); moodIdx = (act && idx != 0) ? 0 : idx; renderMoodChips(); applyFilterAndSort(); });
+            c.setId(20); c.setTag(i); c.setOnClickListener(this);
             if (i > 0) c.setLayoutParams(llp(-2, -2, 0f, 2, 0, 0, 0));
             moodBar.addView(c);
         }
@@ -431,15 +481,7 @@ public final class MainActivity extends Activity implements PlaybackService.List
             TextView c = txt(tag.q, 12f, act ? C_BLACK : C_DIM, act);
             c.setSingleLine(true); c.setPadding(px(11), px(5), px(11), px(5));
             c.setBackground(bg(act ? C_WHITE : C_SURFACE, 10, act ? 0 : C_LINE));
-            c.setOnClickListener(v -> {
-                buzz();
-                if (act) searchInput.setText("");
-                else { savedTags = saveOrBumpTag(tag.q); searchInput.setText(tag.q); searchInput.setSelection(tag.q.length()); hideKb(); }
-            });
-            c.setOnLongClickListener(v -> {
-                buzz(); savedTags = removeTag(tag.q); renderTags();
-                Toast.makeText(this, "Removed: " + tag.q, Toast.LENGTH_SHORT).show(); return true;
-            });
+            c.setId(21); c.setTag(tag.q); c.setOnClickListener(this); c.setOnLongClickListener(this);
             if (i > 0) c.setLayoutParams(llp(-2, -2, 0f, 6, 0, 0, 0));
             tagBar.addView(c);
         }
@@ -456,7 +498,7 @@ public final class MainActivity extends Activity implements PlaybackService.List
                 String q = o.optString("q", "").trim(); if (q.isEmpty()) continue;
                 out.add(new Tag(q, Math.max(1, o.optInt("c", 1)), o.optLong("t", 0L)));
             }
-            Collections.sort(out, (a, b) -> { int c = Integer.compare(b.c, a.c); return c != 0 ? c : Long.compare(b.t, a.t); });
+            sortTags(out);
             return out;
         } catch (Throwable ignored) { return Collections.emptyList(); }
     }
@@ -469,9 +511,20 @@ public final class MainActivity extends Activity implements PlaybackService.List
             if (list.get(i).q.toLowerCase(Locale.ROOT).equals(key)) { list.set(i, new Tag(clean, list.get(i).c + 1, now)); found = true; break; }
         }
         if (!found) list.add(new Tag(clean, 1, now));
-        Collections.sort(list, (a, b) -> { int c = Integer.compare(b.c, a.c); return c != 0 ? c : Long.compare(b.t, a.t); });
+        sortTags(list);
         if (list.size() > 25) list = list.subList(0, 25);
         persistTags(list); return list;
+    }
+
+    private static void sortTags(List<Tag> l) {
+        for (int i = 1; i < l.size(); i++) {
+            Tag cur = l.get(i); int j = i - 1;
+            while (j >= 0) {
+                Tag p = l.get(j);
+                if (cur.c > p.c || (cur.c == p.c && cur.t > p.t)) { l.set(j + 1, p); j--; } else break;
+            }
+            l.set(j + 1, cur);
+        }
     }
 
     private List<Tag> removeTag(String q) {
@@ -726,25 +779,18 @@ public final class MainActivity extends Activity implements PlaybackService.List
     }
 
     // --- Cover Art Loader ---
-    static void loadArt(Context ctx, long id, Uri uri, ImageView iv, int targetPx) {
+    private void loadArt(Context ctx, long id, Uri uri, ImageView iv, int targetPx) {
         iv.setTag(id);
         if (id <= 0L || noArt.contains(id)) { applyPlaceholder(iv); return; }
         Bitmap cached = artCache.get(id);
         if (cached != null && !cached.isRecycled()) { applyArt(iv, cached); return; }
         applyPlaceholder(iv);
-        List<ImageView> w = inFlight.get(id);
-        if (w != null) { synchronized (w) { w.add(iv); } return; }
-        List<ImageView> nw = new ArrayList<>(); nw.add(iv);
-        if (inFlight.putIfAbsent(id, nw) != null) { List<ImageView> ex = inFlight.get(id); if (ex != null) synchronized (ex) { ex.add(iv); } return; }
-        final Context app = ctx.getApplicationContext();
-        artIo.execute(() -> {
-            Bitmap b = getArtSync(app, id, uri, targetPx);
-            List<ImageView> done = inFlight.remove(id);
-            if (b == null || done == null) return;
-            artMain.post(() -> {
-                synchronized (done) { for (ImageView v : done) if (Long.valueOf(id).equals(v.getTag())) applyArt(v, b); }
-            });
-        });
+        synchronized (inFlight) {
+            List<ImageView> w = inFlight.get(id);
+            if (w != null) { synchronized (w) { w.add(iv); } return; }
+            List<ImageView> nw = new ArrayList<>(); nw.add(iv); inFlight.put(id, nw);
+        }
+        new Thread(new Task(3, ctx.getApplicationContext(), uri, id, targetPx)).start();
     }
 
     static Bitmap getArtSync(Context ctx, long id, Uri uri, int targetPx) {

@@ -31,7 +31,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
-public final class PlaybackService extends Service {
+public final class PlaybackService extends Service implements AudioManager.OnAudioFocusChangeListener, MediaPlayer.OnPreparedListener, MediaPlayer.OnCompletionListener, MediaPlayer.OnErrorListener, ValueAnimator.AnimatorUpdateListener, Runnable {
     public interface Listener {
         void onPlaybackChanged(MainActivity.Track track, boolean isPlaying, boolean shuffleOn, boolean loopAll);
     }
@@ -74,11 +74,7 @@ public final class PlaybackService extends Service {
         }
     };
 
-    private final AudioManager.OnAudioFocusChangeListener focusCb = ch -> {
-        if (ch == AudioManager.AUDIOFOCUS_LOSS || ch == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) pause();
-        else if (ch == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK && mp != null) mp.setVolume(0.25f, 0.25f);
-        else if (ch == AudioManager.AUDIOFOCUS_GAIN && mp != null) mp.setVolume(1f, 1f);
-    };
+    private MediaPlayer fadingMp;
 
     @Override public void onCreate() {
         super.onCreate();
@@ -154,34 +150,9 @@ public final class PlaybackService extends Service {
         final MediaPlayer p = new MediaPlayer();
         p.setWakeMode(getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
         p.setAudioAttributes(mediaAttrs());
-        p.setOnPreparedListener(player -> {
-            if (player != mp) return;
-            prepared = true;
-            errCount = 0;
-            if (pendingSeekMs > 0) { try { player.seekTo(pendingSeekMs); } catch (Throwable ignored) {} }
-            pendingSeekMs = 0;
-            player.setVolume(0f, 0f);
-            player.start();
-            fadeVolume(player, 0f, 1f, 140L, null);
-            isPlaying = true;
-            updateSessionAndNotif();
-            notifyListener();
-        });
-        p.setOnCompletionListener(player -> {
-            if (player != mp || !prepared) return;
-            if (queue.isEmpty()) { isPlaying = false; notifyListener(); return; }
-            if (!loopAll && !shuffleOn && currentTrack != null && indexOfId(currentTrack.id) >= queue.size() - 1) {
-                isPlaying = false; updateSessionAndNotif(); notifyListener(); return;
-            }
-            skipNext();
-        });
-        p.setOnErrorListener((player, what, extra) -> {
-            if (player != mp) return true;
-            if (what == -38) return true;
-            prepared = false; isPlaying = false; notifyListener();
-            if (++errCount < 3) skipNext();
-            return true;
-        });
+        p.setOnPreparedListener(this);
+        p.setOnCompletionListener(this);
+        p.setOnErrorListener(this);
 
         try {
             p.setDataSource(getApplicationContext(), track.uri);
@@ -225,23 +196,57 @@ public final class PlaybackService extends Service {
         isPlaying = false; updateSessionAndNotif(); notifyListener();
         if (!prepared) return;
         try {
-            if (p.isPlaying()) {
-                fadeVolume(p, 1f, 0f, 110L, () -> {
-                    try { if (!isPlaying && p == mp && p.isPlaying()) { p.pause(); p.setVolume(1f, 1f); } }
-                    catch (Throwable ignored) {}
-                });
-            }
+            if (p.isPlaying()) fadeVolume(p, 1f, 0f, 110L, this);
         } catch (Throwable ignored) {}
+    }
+
+    @Override public void onAudioFocusChange(int ch) {
+        if (ch == AudioManager.AUDIOFOCUS_LOSS || ch == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) pause();
+        else if (ch == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK && mp != null) mp.setVolume(0.25f, 0.25f);
+        else if (ch == AudioManager.AUDIOFOCUS_GAIN && mp != null) mp.setVolume(1f, 1f);
+    }
+
+    @Override public void onPrepared(MediaPlayer player) {
+        if (player != mp) return;
+        prepared = true; errCount = 0;
+        if (pendingSeekMs > 0) { try { player.seekTo(pendingSeekMs); } catch (Throwable ignored) {} }
+        pendingSeekMs = 0; player.setVolume(0f, 0f); player.start();
+        fadeVolume(player, 0f, 1f, 140L, null);
+        isPlaying = true; updateSessionAndNotif(); notifyListener();
+    }
+
+    @Override public void onCompletion(MediaPlayer player) {
+        if (player != mp || !prepared) return;
+        if (queue.isEmpty()) { isPlaying = false; notifyListener(); return; }
+        if (!loopAll && !shuffleOn && currentTrack != null && indexOfId(currentTrack.id) >= queue.size() - 1) {
+            isPlaying = false; updateSessionAndNotif(); notifyListener(); return;
+        }
+        skipNext();
+    }
+
+    @Override public boolean onError(MediaPlayer player, int what, int extra) {
+        if (player != mp || what == -38) return true;
+        prepared = false; isPlaying = false; notifyListener();
+        if (++errCount < 3) skipNext();
+        return true;
+    }
+
+    @Override public void onAnimationUpdate(ValueAnimator va) {
+        float v = (Float) va.getAnimatedValue();
+        try { if (fadingMp == mp && mp != null) mp.setVolume(v, v); } catch (Throwable ignored) {}
+    }
+
+    @Override public void run() {
+        try { if (!isPlaying && fadingMp == mp && mp != null && mp.isPlaying()) { mp.pause(); mp.setVolume(1f, 1f); } }
+        catch (Throwable ignored) {}
     }
 
     private void fadeVolume(MediaPlayer p, float from, float to, long dur, Runnable onEnd) {
         if (fade != null) fade.cancel();
+        fadingMp = p;
         ValueAnimator a = ValueAnimator.ofFloat(from, to);
         a.setDuration(dur);
-        a.addUpdateListener(va -> {
-            float v = (Float) va.getAnimatedValue();
-            try { if (p == mp) p.setVolume(v, v); } catch (Throwable ignored) {}
-        });
+        a.addUpdateListener(this);
         if (onEnd != null) {
             a.addListener(new AnimatorListenerAdapter() {
                 boolean cancelled;
@@ -316,7 +321,7 @@ public final class PlaybackService extends Service {
     private boolean requestFocus() {
         if (focusReq == null) {
             focusReq = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-                .setAudioAttributes(mediaAttrs()).setOnAudioFocusChangeListener(focusCb).build();
+                .setAudioAttributes(mediaAttrs()).setOnAudioFocusChangeListener(this).build();
         }
         return audio.requestAudioFocus(focusReq) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
     }
