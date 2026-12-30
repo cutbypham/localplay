@@ -1,1 +1,3 @@
-# Keep default R8 shrinking rules
+-repackageclasses ""
+-allowaccessmodification
+-dontusemixedcaseclassnames
