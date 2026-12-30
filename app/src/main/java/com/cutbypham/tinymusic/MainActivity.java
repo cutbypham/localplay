@@ -283,31 +283,31 @@ public final class MainActivity extends Activity implements PlaybackService.List
         root.addView(emptyView);
 
         // Bottom player deck
-        LinearLayout deck = vcol(C_SURFACE, 12, 10);
+        LinearLayout deck = vcol(C_SURFACE, 14, 12);
         View d2 = new View(this); d2.setBackgroundColor(C_LINE); d2.setLayoutParams(llp(-1, 1, 0f, 0, 0, 0, 0)); root.addView(d2);
 
-        seekBar = new SeekBar(this); seekBar.setMax(1000);
-        seekBar.setLayoutParams(llp(-1, -2, 0f, 0, 0, 0, 2)); deck.addView(seekBar);
+        seekBar = new SeekBar(this); seekBar.setMax(1000); seekBar.setPadding(px(8), px(6), px(8), px(6));
+        seekBar.setLayoutParams(llp(-1, -2, 0f, 0, 0, 0, 0)); deck.addView(seekBar);
 
-        LinearLayout times = hrow(0, 2, 0);
-        elapsedText = txt("0:00", 11f, C_MUTED, false); elapsedText.setLayoutParams(llp(0, -2, 1f, 0, 0, 0, 0)); times.addView(elapsedText);
-        durationText = txt("0:00", 11f, C_MUTED, false); times.addView(durationText);
+        LinearLayout times = hrow(0, 4, 2);
+        elapsedText = txt("0:00", 11.5f, C_MUTED, false); elapsedText.setLayoutParams(llp(0, -2, 1f, 0, 0, 0, 0)); times.addView(elapsedText);
+        durationText = txt("0:00", 11.5f, C_MUTED, false); times.addView(durationText);
         deck.addView(times);
 
-        nowTrackRow = hrow(0, 0, 6); nowTrackRow.setId(5); nowTrackRow.setOnClickListener(this);
-        nowCover = new ImageView(this); nowCover.setBackground(bg(C_ACTIVE, 8, 0)); nowCover.setClipToOutline(true);
-        nowCover.setLayoutParams(llp(px(46), px(46), 0f, 0, 0, 10, 0)); nowTrackRow.addView(nowCover);
+        nowTrackRow = hrow(0, 0, 8); nowTrackRow.setId(5); nowTrackRow.setOnClickListener(this);
+        nowCover = new ImageView(this); nowCover.setBackground(bg(C_ACTIVE, 10, 0)); nowCover.setClipToOutline(true);
+        nowCover.setLayoutParams(llp(px(52), px(52), 0f, 0, 0, 12, 0)); nowTrackRow.addView(nowCover);
         LinearLayout nowText = vcol(0, 0, 0); nowText.setLayoutParams(llp(0, -2, 1f, 0, 0, 0, 0));
-        nowTitle = txt("—", 14f, C_WHITE, true); nowMeta = txt("No tracks loaded", 11.5f, C_MUTED, false);
+        nowTitle = txt("—", 15f, C_WHITE, true); nowMeta = txt("No tracks loaded", 12f, C_MUTED, false);
         nowText.addView(nowTitle); nowText.addView(nowMeta); nowTrackRow.addView(nowText);
         deck.addView(nowTrackRow);
 
-        LinearLayout ctrls = hrow(0, 0, 4); ctrls.setGravity(Gravity.CENTER);
-        shuffleBtn = ctrlBtn("⇄", 16f, C_WHITE, 0, 42, 6);
-        prevBtn = ctrlBtn("⏮", 18f, C_WHITE, 0, 44, 7);
-        playPauseBtn = ctrlBtn("▶", 20f, C_BLACK, C_WHITE, 52, 8);
-        nextBtn = ctrlBtn("⏭", 18f, C_WHITE, 0, 44, 9);
-        loopBtn = ctrlBtn("↻", 17f, C_WHITE, 0, 42, 11);
+        LinearLayout ctrls = hrow(0, 0, 8); ctrls.setGravity(Gravity.CENTER);
+        shuffleBtn = ctrlBtn("⇄", 20f, C_WHITE, 0, 48, 6);
+        prevBtn = ctrlBtn("⏮", 24f, C_WHITE, 0, 54, 7);
+        playPauseBtn = ctrlBtn("▶", 28f, C_BLACK, C_WHITE, 68, 8);
+        nextBtn = ctrlBtn("⏭", 24f, C_WHITE, 0, 54, 9);
+        loopBtn = ctrlBtn("↻", 21f, C_WHITE, 0, 48, 11);
         ctrls.addView(shuffleBtn); ctrls.addView(prevBtn); ctrls.addView(playPauseBtn); ctrls.addView(nextBtn); ctrls.addView(loopBtn);
         deck.addView(ctrls);
         root.addView(deck);
@@ -853,7 +853,7 @@ public final class MainActivity extends Activity implements PlaybackService.List
     private LinearLayout hrow(int bgc, int ph, int pv) { LinearLayout l = new LinearLayout(this); l.setGravity(Gravity.CENTER_VERTICAL); if (bgc != 0) l.setBackgroundColor(bgc); if (ph != 0 || pv != 0) l.setPadding(px(ph), px(pv), px(ph), px(pv)); return l; }
     private TextView txt(String s, float sp, int c, boolean bold) { TextView t = new TextView(this); t.setText(s); t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp); t.setTextColor(c); if (bold) t.setTypeface(Typeface.DEFAULT_BOLD); t.setMaxLines(1); t.setEllipsize(TextUtils.TruncateAt.END); return t; }
     private TextView chip(String s, float sp, int c, int bgc, int rad, int ph, int pv, int id) { TextView t = txt(s, sp, c, true); t.setBackground(bg(bgc, rad, 0)); t.setPadding(px(ph), px(pv), px(ph), px(pv)); t.setId(id); t.setOnClickListener(this); return t; }
-    private TextView ctrlBtn(String s, float sp, int c, int bgc, int sz, int id) { TextView t = txt(s, sp, c, true); t.setGravity(Gravity.CENTER); if (bgc != 0) t.setBackground(bg(bgc, sz / 2, 0)); t.setLayoutParams(llp(px(sz), px(sz), 0f, 6, 0, 6, 0)); t.setId(id); t.setOnClickListener(this); return t; }
+    private TextView ctrlBtn(String s, float sp, int c, int bgc, int sz, int id) { TextView t = txt(s, sp, c, true); t.setGravity(Gravity.CENTER); if (bgc != 0) t.setBackground(bg(bgc, sz / 2, 0)); t.setLayoutParams(llp(px(sz), px(sz), 0f, 8, 0, 8, 0)); t.setId(id); t.setOnClickListener(this); return t; }
     private GradientDrawable bg(int c, int r, int st) { GradientDrawable d = new GradientDrawable(); d.setColor(c); d.setCornerRadius(r * dp); if (st != 0) d.setStroke(Math.max(1, px(1)), st); return d; }
     private LinearLayout.LayoutParams llp(int w, int h, float wt, int lm, int tm, int rm, int bm) { LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, h, wt); lp.setMargins(px(lm), px(tm), px(rm), px(bm)); return lp; }
     private int px(int v) { return (int) (v * dp); }
