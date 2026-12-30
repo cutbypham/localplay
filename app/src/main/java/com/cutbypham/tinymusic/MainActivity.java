@@ -264,7 +264,7 @@ public final class MainActivity extends Activity implements PlaybackService.List
         metaRow.addView(sortBtn);
         rescanBtn = chip("Rescan", 11.5f, C_DIM, C_SURFACE, 7, 9, 4, 4);
         rescanBtn.setLayoutParams(llp(-2, -2, 0f, 6, 0, 0, 0)); metaRow.addView(rescanBtn);
-        String ver = "0.6.4";
+        String ver = "0.6.5";
         try { ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Throwable ignored) {}
         verLink = chip("v" + ver + " ↗", 11.5f, C_DIM, C_SURFACE, 7, 9, 4, 10);
         verLink.setLayoutParams(llp(-2, -2, 0f, 6, 0, 0, 0)); metaRow.addView(verLink);
@@ -279,35 +279,35 @@ public final class MainActivity extends Activity implements PlaybackService.List
         emptyView.setGravity(Gravity.CENTER); emptyView.setPadding(px(16), px(24), px(16), px(24)); emptyView.setVisibility(View.GONE);
         root.addView(emptyView);
 
-        // Bottom player deck
-        LinearLayout deck = vcol(C_SURFACE, 14, 12);
-        View d2 = new View(this); d2.setBackgroundColor(C_LINE); d2.setLayoutParams(llp(-1, 1, 0f, 0, 0, 0, 0)); root.addView(d2);
+        // Bottom player deck (Design 1: Pure Floating on #000000)
+        View d2 = new View(this); d2.setBackgroundColor(0xFF1A1A1E); d2.setLayoutParams(llp(-1, 1, 0f, 0, 0, 0, 0)); root.addView(d2);
+        LinearLayout deck = vcol(C_BLACK, 16, 10);
 
-        seekBar = new SeekBar(this); seekBar.setMax(1000); seekBar.setPadding(px(8), px(6), px(8), px(6));
+        seekBar = new SeekBar(this); seekBar.setMax(1000); seekBar.setPadding(px(4), px(6), px(4), px(6));
         seekBar.setProgressTintList(ColorStateList.valueOf(C_WHITE));
         seekBar.setThumbTintList(ColorStateList.valueOf(C_WHITE));
         seekBar.setProgressBackgroundTintList(ColorStateList.valueOf(C_LINE));
-        seekBar.setLayoutParams(llp(-1, -2, 0f, 0, 0, 0, 0)); deck.addView(seekBar);
+        seekBar.setLayoutParams(llp(-1, -2, 0f, 0, 0, 0, 2)); deck.addView(seekBar);
 
-        LinearLayout times = hrow(0, 4, 2);
-        elapsedText = txt("0:00", 11.5f, C_MUTED, false); elapsedText.setLayoutParams(llp(0, -2, 1f, 0, 0, 0, 0)); times.addView(elapsedText);
-        durationText = txt("0:00", 11.5f, C_MUTED, false); times.addView(durationText);
+        LinearLayout times = hrow(0, 4, 0);
+        elapsedText = txt("0:00", 11f, C_MUTED, false); elapsedText.setLayoutParams(llp(0, -2, 1f, 0, 0, 0, 0)); times.addView(elapsedText);
+        durationText = txt("0:00", 11f, C_MUTED, false); times.addView(durationText);
         deck.addView(times);
 
-        nowTrackRow = hrow(0, 0, 8); nowTrackRow.setId(5); nowTrackRow.setOnClickListener(this);
-        nowCover = new ImageView(this); nowCover.setBackground(bg(C_ACTIVE, 10, 0)); nowCover.setClipToOutline(true);
-        nowCover.setLayoutParams(llp(px(52), px(52), 0f, 0, 0, 12, 0)); nowTrackRow.addView(nowCover);
-        LinearLayout nowText = vcol(0, 0, 0); nowText.setLayoutParams(llp(0, -2, 1f, 0, 0, 0, 0));
-        nowTitle = txt("—", 15f, C_WHITE, true); nowMeta = txt("No tracks loaded", 12f, C_MUTED, false);
+        nowTrackRow = hrow(0, 2, 6); nowTrackRow.setId(5); nowTrackRow.setOnClickListener(this);
+        LinearLayout nowText = vcol(0, 0, 0); nowText.setLayoutParams(llp(0, -2, 1f, 0, 0, 12, 0));
+        nowTitle = txt("—", 14.5f, C_WHITE, true); nowMeta = txt("No tracks loaded", 11.5f, C_MUTED, false);
         nowText.addView(nowTitle); nowText.addView(nowMeta); nowTrackRow.addView(nowText);
+        nowCover = new ImageView(this); nowCover.setBackground(bg(C_SURFACE, 8, 0)); nowCover.setClipToOutline(true);
+        nowCover.setLayoutParams(llp(px(42), px(42), 0f, 0, 0, 0, 0)); nowTrackRow.addView(nowCover);
         deck.addView(nowTrackRow);
 
-        LinearLayout ctrls = hrow(0, 0, 8); ctrls.setGravity(Gravity.CENTER);
-        shuffleBtn = gBtn(4, C_MUTED, C_SURFACE, C_LINE, 46, 46, 12, 6);
-        prevBtn = gBtn(2, C_WHITE, C_ACTIVE, C_LINE, 56, 54, 14, 7);
-        playPauseBtn = gBtn(0, C_BLACK, C_WHITE, 0, 74, 56, 16, 8);
-        nextBtn = gBtn(3, C_WHITE, C_ACTIVE, C_LINE, 56, 54, 14, 9);
-        loopBtn = gBtn(5, C_MUTED, C_SURFACE, C_LINE, 46, 46, 12, 11);
+        LinearLayout ctrls = hrow(0, 0, 4); ctrls.setGravity(Gravity.CENTER);
+        shuffleBtn = gBtn(4, 0xFF55555C, 46, 46, 6);
+        prevBtn = gBtn(2, 0xFFD4D4D8, 52, 52, 7);
+        playPauseBtn = gBtn(0, C_WHITE, 64, 58, 8);
+        nextBtn = gBtn(3, 0xFFD4D4D8, 52, 52, 9);
+        loopBtn = gBtn(5, 0xFF55555C, 46, 46, 11);
         ctrls.addView(shuffleBtn); ctrls.addView(prevBtn); ctrls.addView(playPauseBtn); ctrls.addView(nextBtn); ctrls.addView(loopBtn);
         deck.addView(ctrls);
         root.addView(deck);
@@ -391,10 +391,8 @@ public final class MainActivity extends Activity implements PlaybackService.List
 
     private void updatePlayerUi(Track t, boolean playing, boolean shuf, boolean loop) {
         playPauseBtn.kind = playing ? 1 : 0; playPauseBtn.invalidate();
-        shuffleBtn.setBackground(bg(shuf ? C_ACTIVE : C_SURFACE, 12, shuf ? C_WHITE : C_LINE));
-        shuffleBtn.color = shuf ? C_WHITE : C_MUTED; shuffleBtn.invalidate();
-        loopBtn.setBackground(bg(loop ? C_ACTIVE : C_SURFACE, 12, loop ? C_WHITE : C_LINE));
-        loopBtn.color = loop ? C_WHITE : C_MUTED; loopBtn.invalidate();
+        shuffleBtn.color = shuf ? C_WHITE : 0xFF55555C; shuffleBtn.invalidate();
+        loopBtn.color = loop ? C_WHITE : 0xFF55555C; loopBtn.invalidate();
         if (t != null) {
             String art = t.cleanArtist();
             nowTitle.setText(t.cleanTitle());
@@ -909,57 +907,58 @@ public final class MainActivity extends Activity implements PlaybackService.List
     private LinearLayout hrow(int bgc, int ph, int pv) { LinearLayout l = new LinearLayout(this); l.setGravity(Gravity.CENTER_VERTICAL); if (bgc != 0) l.setBackgroundColor(bgc); if (ph != 0 || pv != 0) l.setPadding(px(ph), px(pv), px(ph), px(pv)); return l; }
     private TextView txt(String s, float sp, int c, boolean bold) { TextView t = new TextView(this); t.setText(s); t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp); t.setTextColor(c); if (bold) t.setTypeface(Typeface.DEFAULT_BOLD); t.setMaxLines(1); t.setEllipsize(TextUtils.TruncateAt.END); return t; }
     private TextView chip(String s, float sp, int c, int bgc, int rad, int ph, int pv, int id) { TextView t = txt(s, sp, c, true); t.setBackground(bg(bgc, rad, 0)); t.setPadding(px(ph), px(pv), px(ph), px(pv)); t.setId(id); t.setOnClickListener(this); return t; }
-    private GlyphView gBtn(int kind, int fg, int bgc, int st, int w, int h, int rad, int id) {
+    private GlyphView gBtn(int kind, int fg, int w, int h, int id) {
         GlyphView g = new GlyphView(this, kind, fg);
-        g.setBackground(bg(bgc, rad, st));
-        g.setLayoutParams(llp(px(w), px(h), 0f, 5, 0, 5, 0));
+        g.setLayoutParams(llp(0, px(h), 1f, 0, 0, 0, 0));
         g.setId(id); g.setOnClickListener(this);
         return g;
     }
 
-    /** Crisp geometric vector transport icons (no emoji font rendering quirks). */
+    /** Ultra-clean floating vector transport icons (no boxes, no emoji font quirks). */
     private final class GlyphView extends View {
         int kind, color;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
         GlyphView(Context c, int k, int col) { super(c); kind = k; color = col; }
         @Override protected void onDraw(Canvas c) {
-            float w = getWidth(), h = getHeight(), cx = w * 0.5f, cy = h * 0.5f, s = Math.min(w, h) * 0.22f;
-            p.setColor(color);
-            if (kind == 0) { // Play triangle
+            float w = getWidth(), h = getHeight(), cx = w * 0.5f, cy = h * 0.5f, s = Math.min(w, h) * (kind <= 1 ? 0.28f : 0.22f);
+            p.setColor(color); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
+            if (kind == 0) { // Filled Play triangle
                 p.setStyle(Paint.Style.FILL); path.reset();
-                path.moveTo(cx - s * 0.65f, cy - s); path.lineTo(cx + s * 0.95f, cy); path.lineTo(cx - s * 0.65f, cy + s); path.close();
+                path.moveTo(cx - s * 0.62f, cy - s * 0.92f); path.lineTo(cx + s * 0.92f, cy); path.lineTo(cx - s * 0.62f, cy + s * 0.92f); path.close();
                 c.drawPath(path, p);
-            } else if (kind == 1) { // Pause bars
+            } else if (kind == 1) { // Clean Pause bars
                 p.setStyle(Paint.Style.FILL);
-                float bw = s * 0.42f, g = s * 0.28f;
-                c.drawRoundRect(cx - g - bw, cy - s * 0.92f, cx - g, cy + s * 0.92f, 3f, 3f, p);
-                c.drawRoundRect(cx + g, cy - s * 0.92f, cx + g + bw, cy + s * 0.92f, 3f, 3f, p);
-            } else if (kind == 2) { // Prev (bar + left triangle)
-                p.setStyle(Paint.Style.FILL);
-                c.drawRoundRect(cx - s * 0.92f, cy - s * 0.85f, cx - s * 0.58f, cy + s * 0.85f, 2f, 2f, p);
-                path.reset(); path.moveTo(cx + s * 0.85f, cy - s * 0.85f); path.lineTo(cx - s * 0.42f, cy); path.lineTo(cx + s * 0.85f, cy + s * 0.85f); path.close();
-                c.drawPath(path, p);
-            } else if (kind == 3) { // Next (right triangle + bar)
-                p.setStyle(Paint.Style.FILL);
-                path.reset(); path.moveTo(cx - s * 0.85f, cy - s * 0.85f); path.lineTo(cx + s * 0.42f, cy); path.lineTo(cx - s * 0.85f, cy + s * 0.85f); path.close();
-                c.drawPath(path, p);
-                c.drawRoundRect(cx + s * 0.58f, cy - s * 0.85f, cx + s * 0.92f, cy + s * 0.85f, 2f, 2f, p);
-            } else if (kind == 4) { // Shuffle arrows
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(s * 0.24f); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
+                float bw = s * 0.36f, g = s * 0.28f;
+                c.drawRoundRect(cx - g - bw, cy - s * 0.88f, cx - g, cy + s * 0.88f, 3f, 3f, p);
+                c.drawRoundRect(cx + g, cy - s * 0.88f, cx + g + bw, cy + s * 0.88f, 3f, 3f, p);
+            } else if (kind == 2) { // Outline Prev
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(s * 0.20f);
                 path.reset();
-                path.moveTo(cx - s * 0.95f, cy + s * 0.55f); path.lineTo(cx - s * 0.35f, cy + s * 0.55f); path.lineTo(cx + s * 0.35f, cy - s * 0.55f); path.lineTo(cx + s * 0.88f, cy - s * 0.55f);
-                path.moveTo(cx + s * 0.55f, cy - s * 0.88f); path.lineTo(cx + s * 0.92f, cy - s * 0.55f); path.lineTo(cx + s * 0.55f, cy - s * 0.22f);
-                path.moveTo(cx - s * 0.95f, cy - s * 0.55f); path.lineTo(cx - s * 0.35f, cy - s * 0.55f); path.lineTo(cx + s * 0.35f, cy + s * 0.55f); path.lineTo(cx + s * 0.88f, cy + s * 0.55f);
-                path.moveTo(cx + s * 0.55f, cy + s * 0.22f); path.lineTo(cx + s * 0.92f, cy + s * 0.55f); path.lineTo(cx + s * 0.55f, cy + s * 0.88f);
+                path.moveTo(cx - s * 0.68f, cy - s * 0.78f); path.lineTo(cx - s * 0.68f, cy + s * 0.78f);
+                path.moveTo(cx + s * 0.72f, cy - s * 0.78f); path.lineTo(cx - s * 0.36f, cy); path.lineTo(cx + s * 0.72f, cy + s * 0.78f); path.close();
                 c.drawPath(path, p);
-            } else { // Loop arrows
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(s * 0.24f); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
+            } else if (kind == 3) { // Outline Next
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(s * 0.20f);
                 path.reset();
-                path.moveTo(cx - s * 0.85f, cy - s * 0.1f); path.lineTo(cx - s * 0.85f, cy - s * 0.52f); path.lineTo(cx + s * 0.85f, cy - s * 0.52f);
-                path.moveTo(cx + s * 0.52f, cy - s * 0.85f); path.lineTo(cx + s * 0.88f, cy - s * 0.52f); path.lineTo(cx + s * 0.52f, cy - s * 0.19f);
-                path.moveTo(cx + s * 0.85f, cy + s * 0.1f); path.lineTo(cx + s * 0.85f, cy + s * 0.52f); path.lineTo(cx - s * 0.85f, cy + s * 0.52f);
-                path.moveTo(cx - s * 0.52f, cy + s * 0.19f); path.lineTo(cx - s * 0.88f, cy + s * 0.52f); path.lineTo(cx - s * 0.52f, cy + s * 0.85f);
+                path.moveTo(cx + s * 0.68f, cy - s * 0.78f); path.lineTo(cx + s * 0.68f, cy + s * 0.78f);
+                path.moveTo(cx - s * 0.72f, cy - s * 0.78f); path.lineTo(cx + s * 0.36f, cy); path.lineTo(cx - s * 0.72f, cy + s * 0.78f); path.close();
+                c.drawPath(path, p);
+            } else if (kind == 4) { // Featherweight Shuffle
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(s * 0.19f);
+                path.reset();
+                path.moveTo(cx - s * 0.88f, cy + s * 0.50f); path.lineTo(cx - s * 0.30f, cy + s * 0.50f); path.lineTo(cx + s * 0.30f, cy - s * 0.50f); path.lineTo(cx + s * 0.82f, cy - s * 0.50f);
+                path.moveTo(cx + s * 0.52f, cy - s * 0.80f); path.lineTo(cx + s * 0.86f, cy - s * 0.50f); path.lineTo(cx + s * 0.52f, cy - s * 0.20f);
+                path.moveTo(cx - s * 0.88f, cy - s * 0.50f); path.lineTo(cx - s * 0.30f, cy - s * 0.50f); path.lineTo(cx + s * 0.30f, cy + s * 0.50f); path.lineTo(cx + s * 0.82f, cy + s * 0.50f);
+                path.moveTo(cx + s * 0.52f, cy + s * 0.20f); path.lineTo(cx + s * 0.86f, cy + s * 0.50f); path.lineTo(cx + s * 0.52f, cy + s * 0.80f);
+                c.drawPath(path, p);
+            } else { // Featherweight Loop
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(s * 0.19f);
+                path.reset();
+                path.moveTo(cx - s * 0.78f, cy - s * 0.08f); path.lineTo(cx - s * 0.78f, cy - s * 0.48f); path.lineTo(cx + s * 0.78f, cy - s * 0.48f);
+                path.moveTo(cx + s * 0.48f, cy - s * 0.78f); path.lineTo(cx + s * 0.82f, cy - s * 0.48f); path.lineTo(cx + s * 0.48f, cy - s * 0.18f);
+                path.moveTo(cx + s * 0.78f, cy + s * 0.08f); path.lineTo(cx + s * 0.78f, cy + s * 0.48f); path.lineTo(cx - s * 0.78f, cy + s * 0.48f);
+                path.moveTo(cx - s * 0.48f, cy + s * 0.18f); path.lineTo(cx - s * 0.82f, cy + s * 0.48f); path.lineTo(cx - s * 0.48f, cy + s * 0.78f);
                 c.drawPath(path, p);
             }
         }
