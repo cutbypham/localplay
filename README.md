@@ -2,6 +2,8 @@
 
 Tiny pure-black OLED single-screen Android music player for local files in `~/Music`.
 
+> **26.32 KB** (`26,953 B`, pure Java, zero Kotlin). Smaller than one second of the MP3 it plays. Full UI, album covers, fuzzy search, mood tags, and custom vector controls.
+
 <p align="center">
   <img src="docs/screenshot-v2.png" width="240" alt="tiny-music app screenshot" />
 </p>
