@@ -264,7 +264,7 @@ public final class MainActivity extends Activity implements PlaybackService.List
         metaRow.addView(sortBtn);
         rescanBtn = chip("Rescan", 11.5f, C_DIM, C_SURFACE, 7, 9, 4, 4);
         rescanBtn.setLayoutParams(llp(-2, -2, 0f, 6, 0, 0, 0)); metaRow.addView(rescanBtn);
-        String ver = "0.6.5";
+        String ver = "0.6.6";
         try { ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Throwable ignored) {}
         verLink = chip("v" + ver + " ↗", 11.5f, C_DIM, C_SURFACE, 7, 9, 4, 10);
         verLink.setLayoutParams(llp(-2, -2, 0f, 6, 0, 0, 0)); metaRow.addView(verLink);
@@ -295,11 +295,11 @@ public final class MainActivity extends Activity implements PlaybackService.List
         deck.addView(times);
 
         nowTrackRow = hrow(0, 2, 6); nowTrackRow.setId(5); nowTrackRow.setOnClickListener(this);
-        LinearLayout nowText = vcol(0, 0, 0); nowText.setLayoutParams(llp(0, -2, 1f, 0, 0, 12, 0));
+        nowCover = new ImageView(this); nowCover.setBackground(bg(C_SURFACE, 8, 0)); nowCover.setClipToOutline(true);
+        nowCover.setLayoutParams(llp(px(42), px(42), 0f, 0, 0, 12, 0)); nowTrackRow.addView(nowCover);
+        LinearLayout nowText = vcol(0, 0, 0); nowText.setLayoutParams(llp(0, -2, 1f, 0, 0, 0, 0));
         nowTitle = txt("—", 14.5f, C_WHITE, true); nowMeta = txt("No tracks loaded", 11.5f, C_MUTED, false);
         nowText.addView(nowTitle); nowText.addView(nowMeta); nowTrackRow.addView(nowText);
-        nowCover = new ImageView(this); nowCover.setBackground(bg(C_SURFACE, 8, 0)); nowCover.setClipToOutline(true);
-        nowCover.setLayoutParams(llp(px(42), px(42), 0f, 0, 0, 0, 0)); nowTrackRow.addView(nowCover);
         deck.addView(nowTrackRow);
 
         LinearLayout ctrls = hrow(0, 0, 4); ctrls.setGravity(Gravity.CENTER);
