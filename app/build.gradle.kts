@@ -10,8 +10,8 @@ android {
         applicationId = "com.cutbypham.tinymusic"
         minSdk = 26
         targetSdk = 35
-        versionCode = 28
-        versionName = "0.6.7"
+        versionCode = 29
+        versionName = "0.6.8"
     }
 
     buildTypes {

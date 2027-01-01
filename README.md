@@ -11,7 +11,7 @@
   <img src="docs/screenshot-v2.png" width="240" alt="tiny-music app screenshot" />
 </p>
 
-## Why tiny-music? (`v0.6.7`)
+## Why tiny-music? (`v0.6.8`)
 
 - **Tiny footprint:** pure Java (`MainActivity.java`, `PlaybackService.java`) + native Android Views + `MediaPlayer` (**26.26 KB** R8 release APK, zero Compose, zero ExoPlayer, zero Glide, zero AndroidX).
   *(It doesn't stream the cloud, it just plays your MP3s like it's 2009 and your battery actually lasts.)*
